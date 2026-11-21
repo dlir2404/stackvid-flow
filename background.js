@@ -431,11 +431,13 @@ async function handleUploadVideo(msg) {
       throw new Error(`Upload response carried no mediaId: ${JSON.stringify(uploadJson)}`);
     }
 
-    // Step 3: Register media with RPC iVqlKd (using handleBatchRpc which runs in tab)
+    // Step 3: Register media with RPC iVqlKd. Report the outcome to the server: a
+    // successful binary upload does not tell us whether Google accepted metadata.
+    let registration = { status: 'failed', code: 'NO_RESPONSE' };
     try {
       const tab = await ensureFlowTab();
       const rpcReqId = crypto.randomUUID();
-      await chrome.tabs.sendMessage(tab.id, {
+      const result = await sendMessageToTab(tab.id, {
         action: 'EXECUTE_BATCH_RPC',
         requestId: rpcReqId,
         payload: {
@@ -443,13 +445,18 @@ async function handleUploadVideo(msg) {
           freq: JSON.stringify([[["iVqlKd", JSON.stringify([mediaId, [], [Math.round(params.durationSeconds || 15)]]), null, "generic"]]]),
         },
       });
+      const googleCode = String(result?.text || result?.error || '').match(/\bPUBLIC_ERROR_[A-Z0-9_]+\b/)?.[0];
+      registration = result && !result.error && result.status >= 200 && result.status < 300 && !googleCode
+        ? { status: 'ok', code: null }
+        : { status: 'failed', code: googleCode || `HTTP_${result?.status || 0}` };
     } catch (e) {
+      registration = { status: 'failed', code: 'BRIDGE_ERROR' };
       console.warn('[StackVid] iVqlKd registration warning:', e);
     }
 
     metrics.successCount++;
     updateLog(logEntry.id, 'SUCCESS', `Uploaded video mediaId: ${mediaId}`);
-    sendResponse({ id, status: 200, mediaId });
+    sendResponse({ id, status: 200, mediaId, registration });
   } catch (err) {
     metrics.failCount++;
     metrics.lastError = err.message || 'UPLOAD_FAILED';
