@@ -269,7 +269,7 @@ async function sendMessageToTab(tabId, message) {
         await chrome.scripting.executeScript({
           target: { tabId },
           world: 'MAIN',
-          files: ['flow-guard.js', 'recaptcha_enterprise.js', 'recaptcha__en.js', 'flow-bridge.js'],
+          files: ['flow-guard.js', 'flow-bridge.js'],
         });
         await chrome.scripting.executeScript({
           target: { tabId },
