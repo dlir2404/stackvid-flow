@@ -60,13 +60,15 @@ const STACKVID_LABELS = (() => {
   function describe(log) {
     const action = ACTIONS[log.type] || log.type;
     const background = BACKGROUND.has(log.type);
+    if (log.message === 'VIDEO_QUEUED') return { action, text: 'đã gửi, đang chờ Google…', tone: 'running', background: false };
+    if (/^VIDEO_POLL \d+$/.test(log.message || '')) return { action, text: `đang kiểm tra trạng thái video · lần ${log.message.split(' ')[1]}`, tone: 'running', background: false };
+    if (log.message === 'VIDEO_DONE') return { action, text: 'xong', tone: 'ok', background: false };
     if (log.status === 'RUNNING') return { action, text: 'đang chạy…', tone: 'running', background };
     if (log.status === 'FAILED') return { action, text: explainError(log.message), tone: 'failed', background: false };
     if (log.type === 'SYS') return { action, text: 'Đã kết nối với StackVid', tone: 'ok', background: false };
     if (log.type === 'IDENT') return { action, text: log.message.replace(/^Identified profile account:\s*/, ''), tone: 'ok', background: false };
     if (log.type === 'TAB') return { action, text: log.message, tone: log.status === 'SUCCESS' ? 'ok' : 'running', background: false };
     // A video request only starts the render; Google takes a minute or two to finish it.
-    if (log.status === 'SUCCESS' && MAKES_VIDEO.has(log.type)) return { action, text: 'đã gửi, Google đang làm video', tone: 'ok', background };
     if (log.status === 'SUCCESS') return { action, text: 'xong', tone: 'ok', background };
     return { action, text: log.message, tone: '', background };
   }

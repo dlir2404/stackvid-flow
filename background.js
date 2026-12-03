@@ -83,6 +83,40 @@ function reloadAndWait(tabId, timeoutMs = 20000) {
   });
 }
 
+/*
+  A video is one line that follows it to the end. The submit starts it ("đang chờ Google"),
+  each progress poll for its operation updates it ("đang kiểm tra trạng thái video · lần N"),
+  and reading its link marks it done. The poll and link lines themselves stay hidden as
+  background chatter.
+*/
+const VIDEO_SUBMIT_RPCS = new Set(['eb1hJf', 'YhhmEf', 'nprQif', 'MZZa6b', 'jIps6']);
+const videoLines = new Map(); // operation id -> { logId, polls }
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+
+function trackVideo(rpcid, freq, text, logEntry) {
+  if (VIDEO_SUBMIT_RPCS.has(rpcid)) {
+    // The first id in the answer that was not in the request is the new operation.
+    const sent = new Set((String(freq).match(UUID) || []).map((x) => x.toLowerCase()));
+    const opId = (String(text).match(UUID) || []).map((x) => x.toLowerCase()).find((x) => !sent.has(x));
+    if (opId) {
+      videoLines.set(opId, { logId: logEntry.id, polls: 0 });
+      updateLog(logEntry.id, 'RUNNING', 'VIDEO_QUEUED');
+      if (videoLines.size > 50) videoLines.delete(videoLines.keys().next().value);
+    }
+    return;
+  }
+  const ids = (String(freq).match(UUID) || []).map((x) => x.toLowerCase());
+  const line = ids.map((x) => videoLines.get(x)).find(Boolean);
+  if (!line) return;
+  if (rpcid === 'jwpduf') {
+    line.polls++;
+    updateLog(line.logId, 'RUNNING', `VIDEO_POLL ${line.polls}`);
+  } else if (rpcid === 'as29s' && /flow-content\.google\/video\//.test(String(text))) {
+    updateLog(line.logId, 'SUCCESS', 'VIDEO_DONE');
+    ids.forEach((x) => videoLines.delete(x));
+  }
+}
+
 /** A token request that failed because the tab has no working reCAPTCHA, as opposed to Google refusing. */
 const TAB_NOT_READY = /PRISTINE_NOT_CAPTURED|EXECUTE_NOT_AVAILABLE|GRECAPTCHA_NOT_AVAILABLE|CAPTCHA_GUARD_NOT_INITIALIZED|WIDGET_EXECUTE_TIMEOUT|render_threw|render_error/i;
 
@@ -410,6 +444,7 @@ async function handleBatchRpc(msg) {
       metrics.successCount++;
       countToday(rpcid, true);
       updateLog(logEntry.id, 'SUCCESS', `200 OK (${rpcResult.matched ? 'Matched' : 'Full'})`);
+      trackVideo(rpcid, freq, rpcResult.text, logEntry);
     }
     sendResponse({ id, status: rpcResult.status || 200, data: rpcResult.text });
   } catch (err) {
