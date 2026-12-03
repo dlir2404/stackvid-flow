@@ -45,9 +45,56 @@ let metrics = {
 };
 let executionLogs = [];
 
+/** What was made today, for the one-line summary at the top of the panel. */
+let today = { date: '', images: 0, videos: 0, errors: 0 };
+const IMAGE_RPCS = new Set(['ogiZ0b']);
+const VIDEO_RPCS = new Set(['eb1hJf', 'YhhmEf', 'nprQif', 'MZZa6b', 'jIps6']);
+
+function countToday(rpcid, ok) {
+  const date = new Date().toLocaleDateString();
+  if (today.date !== date) today = { date, images: 0, videos: 0, errors: 0 };
+  if (!ok) today.errors++;
+  else if (IMAGE_RPCS.has(rpcid)) today.images++;
+  else if (VIDEO_RPCS.has(rpcid)) today.videos++;
+  void chrome.storage.local.set({ today });
+}
+
+/** Reloads every open Flow tab and waits for them to finish loading. */
+async function reloadFlowTabs(note) {
+  const tabs = await chrome.tabs.query({ url: FLOW_URL_MATCHERS });
+  await Promise.all(tabs.map((t) => reloadAndWait(t.id)));
+  if (tabs.length && note) appendLog('TAB', note, 'SUCCESS');
+}
+
+function reloadAndWait(tabId, timeoutMs = 20000) {
+  return new Promise((resolve) => {
+    const done = () => {
+      chrome.tabs.onUpdated.removeListener(onUpdated);
+      clearTimeout(timer);
+      // The page's own scripts (reCAPTCHA among them) finish a moment after "complete".
+      setTimeout(resolve, 2500);
+    };
+    const onUpdated = (id, info) => {
+      if (id === tabId && info.status === 'complete') done();
+    };
+    const timer = setTimeout(done, timeoutMs);
+    chrome.tabs.onUpdated.addListener(onUpdated);
+    chrome.tabs.reload(tabId).catch(done);
+  });
+}
+
+/** A token request that failed because the tab has no working reCAPTCHA, as opposed to Google refusing. */
+const TAB_NOT_READY = /EXECUTE_NOT_AVAILABLE|GRECAPTCHA_NOT_AVAILABLE|CAPTCHA_GUARD_NOT_INITIALIZED|WIDGET_EXECUTE_TIMEOUT|render_threw|render_error/i;
+
 // ─── Startup & Alarms ──────────────────────────────────────
 
-chrome.runtime.onInstalled.addListener(() => void bootstrap());
+chrome.runtime.onInstalled.addListener((details) => {
+  void bootstrap();
+  // An update leaves the open Flow tab running the old content scripts, cut off from this
+  // worker: every token request then failed with EXECUTE_NOT_AVAILABLE until someone reloaded
+  // the tab by hand (03/12, after 1.0.2). Reload it once, here, so the new scripts load.
+  if (details?.reason === 'update') void reloadFlowTabs('Extension vừa cập nhật nên đã tải lại tab.');
+});
 chrome.runtime.onStartup.addListener(() => void bootstrap());
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
@@ -57,7 +104,8 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
 });
 
 async function bootstrap() {
-  const stored = await chrome.storage.local.get(['workerId', 'accountEmail', 'metrics']);
+  const stored = await chrome.storage.local.get(['workerId', 'accountEmail', 'metrics', 'today']);
+  if (stored.today?.date === new Date().toLocaleDateString()) today = stored.today;
   if (stored.workerId && typeof stored.workerId === 'string' && stored.workerId !== 'null') {
     workerId = stored.workerId;
   } else {
@@ -315,12 +363,21 @@ async function handleBatchRpc(msg) {
 
     // Step 1: Mint Captcha Token if needed
     if (captchaAction) {
-      const captchaReqId = crypto.randomUUID();
-      const mintResult = await sendMessageToTab(tab.id, {
-        action: 'MINT_CAPTCHA',
-        requestId: captchaReqId,
-        payload: { captchaAction },
-      });
+      const mint = () =>
+        sendMessageToTab(tab.id, {
+          action: 'MINT_CAPTCHA',
+          requestId: crypto.randomUUID(),
+          payload: { captchaAction },
+        });
+      let mintResult = await mint();
+
+      // A tab whose reCAPTCHA is not there (stale scripts after an update, a page still
+      // loading) is fixed by reloading it, which is what people did by hand. Once, then give up.
+      if (!mintResult?.token && TAB_NOT_READY.test(mintResult?.error || '')) {
+        appendLog('TAB', 'Chưa sẵn sàng, đang tải lại để thử lần nữa…', 'INFO');
+        await reloadAndWait(tab.id);
+        mintResult = await mint();
+      }
 
       if (!mintResult?.token) {
         throw new Error(mintResult?.error || 'CAPTCHA_MINT_FAILED');
@@ -342,11 +399,13 @@ async function handleBatchRpc(msg) {
     }
 
     metrics.successCount++;
+    countToday(rpcid, true);
     updateLog(logEntry.id, 'SUCCESS', `200 OK (${rpcResult.matched ? 'Matched' : 'Full'})`);
     sendResponse({ id, status: rpcResult.status || 200, data: rpcResult.text });
   } catch (err) {
     metrics.failCount++;
     metrics.lastError = err.message || 'RPC_FAILED';
+    countToday(rpcid, false);
     updateLog(logEntry.id, 'FAILED', err.message || 'Execution error');
     sendResponse({ id, status: 502, error: err.message || 'RPC_FAILED' });
   } finally {
@@ -512,6 +571,7 @@ function broadcastState() {
         connectionState,
         activeJobs,
         metrics,
+        today,
       },
     })
     .catch(() => {});
@@ -535,6 +595,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       connectionState,
       activeJobs,
       metrics,
+      today,
       logs: executionLogs,
     });
   }

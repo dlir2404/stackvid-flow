@@ -71,8 +71,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!state) return;
 
     if (elEmail) {
-      elEmail.textContent = state.accountEmail || 'NO_FLOW_TAB_DETECTED';
-      elEmail.style.color = state.accountEmail ? '#06b6d4' : '#a1a1aa';
+      elEmail.textContent = state.accountEmail || 'Chưa thấy tab Flow đã đăng nhập';
+      elEmail.style.color = state.accountEmail ? '#e4e4e7' : '#a1a1aa';
     }
 
     if (elWorkerId) {
@@ -84,16 +84,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (elSuccessCount) {
-      elSuccessCount.textContent = state.metrics?.successCount ?? 0;
+      elSuccessCount.textContent = (state.today?.images ?? 0) + (state.today?.videos ?? 0);
+      elSuccessCount.title = STACKVID_LABELS.summary(state.today);
     }
 
     if (elFailCount) {
-      elFailCount.textContent = state.metrics?.failCount ?? 0;
+      elFailCount.textContent = state.today?.errors ?? 0;
     }
 
     if (elConnDot && elConnStatus) {
       const conn = state.connectionState || 'DISCONNECTED';
-      elConnStatus.textContent = conn;
+      elConnStatus.textContent = STACKVID_LABELS.connection(conn);
       elConnDot.className = 'dot';
       if (conn === 'CONNECTED') {
         elConnDot.classList.add('dot-online');
@@ -107,24 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderLogs(logs) {
     if (!elLogsContainer) return;
-    if (!logs || !logs.length) {
-      elLogsContainer.innerHTML =
-        '<div class="log-empty">No RPC events captured yet. Waiting for jobs...</div>';
-      return;
-    }
-
-    elLogsContainer.innerHTML = logs
-      .slice(0, 30)
-      .map(
-        (log) => `
-        <div class="log-entry">
-          <span class="log-time">[${log.time}]</span>
-          <span class="log-type">${log.type}</span>
-          <span class="log-msg ${log.status || ''}">${escapeHtml(log.message)}</span>
-        </div>
-      `
-      )
-      .join('');
+    elLogsContainer.innerHTML = STACKVID_LABELS.renderLogs((logs || []).slice(0, 40));
   }
 
   function escapeHtml(str) {

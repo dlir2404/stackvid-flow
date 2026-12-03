@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <title>StackVid Flow Workbench</title>
+  <title>StackVid · Máy render</title>
   <link rel="stylesheet" href="popup.css">
   <style>
     body {
@@ -53,6 +53,25 @@
       color: #ffffff;
       font-size: 11px;
     }
+    .today-summary {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #d4d4d8;
+    }
+    .tech-details summary {
+      cursor: pointer;
+      font-size: 11px;
+      color: #a1a1aa;
+      padding: 4px 0;
+    }
+    .tech-details[open] summary { margin-bottom: 8px; }
+    .tech-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: #a1a1aa;
+    }
     .tester-output {
       background: #000000;
       border: 1px solid rgba(255, 255, 255, 0.08);
@@ -69,58 +88,63 @@
 </head>
 <body>
   <div class="workbench-container">
-    <!-- Header -->
     <header class="hud-header">
       <div class="brand">
-        <svg class="brand-logo" viewBox="0 0 24 24" fill="none">
-          <path d="M4 1.5h7a2.5 2.5 0 0 1 2.5 2.5V5h-2V4a.5.5 0 0 0-.5-.5H4a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .5.5h1v2H4A2.5 2.5 0 0 1 1.5 11V4A2.5 2.5 0 0 1 4 1.5zm4 4h8a2.5 2.5 0 0 1 2.5 2.5V9h-2V8a.5.5 0 0 0-.5-.5H8a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h1v2H8A2.5 2.5 0 0 1 5.5 16V8A2.5 2.5 0 0 1 8 5.5zm4 4h8a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5h-8a2.5 2.5 0 0 1-2.5-2.5v-8a2.5 2.5 0 0 1 2.5-2.5zm1.5 3v7l6-3.5-6-3.5z" fill="#06B6D4"/>
+        <svg class="brand-logo" viewBox="0 0 24 24" aria-hidden="true">
+          <defs>
+            <linearGradient id="sv-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#818CF8" />
+              <stop offset="50%" stop-color="#6366F1" />
+              <stop offset="100%" stop-color="#06B6D4" />
+            </linearGradient>
+          </defs>
+          <path fill="url(#sv-grad)" d="M4 1.5h7a2.5 2.5 0 0 1 2.5 2.5V5h-2V4a.5.5 0 0 0-.5-.5H4a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .5.5h1v2H4A2.5 2.5 0 0 1 1.5 11V4A2.5 2.5 0 0 1 4 1.5zm4 4h8a2.5 2.5 0 0 1 2.5 2.5V9h-2V8a.5.5 0 0 0-.5-.5H8a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h1v2H8A2.5 2.5 0 0 1 5.5 16V8A2.5 2.5 0 0 1 8 5.5zm4 4h8a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5h-8a2.5 2.5 0 0 1-2.5-2.5v-8a2.5 2.5 0 0 1 2.5-2.5zm1.5 3v7l6-3.5-6-3.5z"/>
         </svg>
-        <span class="brand-name">STACKVID</span>
-        <span class="brand-tag">WORKBENCH</span>
+        <span class="brand-name">StackVid</span>
+        <span class="brand-tag">Máy render</span>
       </div>
-      <span class="version-badge" data-version-prefix="SIDE PANEL v">SIDE PANEL v1.0.1</span>
+      <span class="version-badge" data-version-prefix="v">v</span>
     </header>
 
-    <!-- Status Banner -->
     <div class="status-banner">
       <div class="status-row">
         <div class="status-identity">
-          <span class="status-label">PROFILE ACCOUNT</span>
-          <span class="status-email" id="side-account-email">DISCOVERING...</span>
+          <span class="status-label">Tài khoản Google</span>
+          <span class="status-email" id="side-account-email">Đang tìm…</span>
         </div>
         <div class="status-badge" id="side-conn-badge">
           <span class="dot dot-waiting" id="side-conn-dot"></span>
-          <span class="status-text" id="side-conn-status">CONNECTING</span>
+          <span class="status-text" id="side-conn-status">Đang kết nối…</span>
         </div>
       </div>
+      <div class="today-summary" id="side-today">Chưa làm gì hôm nay.</div>
     </div>
 
-    <!-- Manual RPC & Mint Tester -->
-    <div class="panel-card">
-      <span class="card-title">// DIAGNOSTIC TOKEN TESTER</span>
-      <div class="tester-row">
-        <button class="btn btn-primary" id="btn-test-mint">
-          TEST CAPTCHA MINT
-        </button>
-        <button class="btn btn-secondary" id="btn-side-reconnect">
-          RECONNECT WS
-        </button>
-      </div>
-      <div class="tester-output" id="test-output">Ready. Click 'TEST CAPTCHA MINT' to test token acquisition in Flow tab.</div>
-    </div>
-
-    <!-- Expanded Logs Stream -->
     <div class="terminal-section" style="flex: 1;">
       <div class="terminal-header">
-        <span class="terminal-title">// REALTIME EXECUTION STREAM</span>
-        <button class="btn-text" id="btn-side-clear">CLEAR</button>
+        <span class="terminal-title">Việc gần đây</span>
+        <button class="btn-text" id="btn-side-clear">Xoá</button>
       </div>
       <div class="terminal-logs expanded" id="side-logs-container">
-        <div class="log-empty">No events yet.</div>
+        <div class="log-empty">Chưa có việc nào.</div>
       </div>
     </div>
+
+    <details class="tech-details">
+      <summary>Chi tiết kỹ thuật</summary>
+      <div class="panel-card">
+        <label class="tech-toggle"><input type="checkbox" id="side-show-all" /> Hiện cả việc chạy nền</label>
+        <label class="tech-toggle"><input type="checkbox" id="side-show-raw" /> Log gốc (mã RPC)</label>
+        <div class="tester-row">
+          <button class="btn btn-secondary" id="btn-test-mint">Thử xin token</button>
+          <button class="btn btn-secondary" id="btn-side-reconnect">Kết nối lại</button>
+        </div>
+        <div class="tester-output" id="test-output">Bấm "Thử xin token" để kiểm tra tab Flow có xin được token reCAPTCHA không.</div>
+      </div>
+    </details>
   </div>
 
+  <script src="labels.js"></script>
   <script src="side_panel.js"></script>
 </body>
 </html>

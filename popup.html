@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <title>StackVid Flow HUD</title>
+  <title>StackVid · Máy render</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
@@ -10,15 +10,22 @@
     <!-- Header -->
     <header class="hud-header">
       <div class="brand">
-        <svg class="brand-logo" viewBox="0 0 24 24" fill="none">
-          <path d="M4 1.5h7a2.5 2.5 0 0 1 2.5 2.5V5h-2V4a.5.5 0 0 0-.5-.5H4a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .5.5h1v2H4A2.5 2.5 0 0 1 1.5 11V4A2.5 2.5 0 0 1 4 1.5zm4 4h8a2.5 2.5 0 0 1 2.5 2.5V9h-2V8a.5.5 0 0 0-.5-.5H8a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h1v2H8A2.5 2.5 0 0 1 5.5 16V8A2.5 2.5 0 0 1 8 5.5zm4 4h8a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5h-8a2.5 2.5 0 0 1-2.5-2.5v-8a2.5 2.5 0 0 1 2.5-2.5zm1.5 3v7l6-3.5-6-3.5z" fill="#06B6D4"/>
+        <svg class="brand-logo" viewBox="0 0 24 24" aria-hidden="true">
+          <defs>
+            <linearGradient id="sv-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#818CF8" />
+              <stop offset="50%" stop-color="#6366F1" />
+              <stop offset="100%" stop-color="#06B6D4" />
+            </linearGradient>
+          </defs>
+          <path fill="url(#sv-grad)" d="M4 1.5h7a2.5 2.5 0 0 1 2.5 2.5V5h-2V4a.5.5 0 0 0-.5-.5H4a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .5.5h1v2H4A2.5 2.5 0 0 1 1.5 11V4A2.5 2.5 0 0 1 4 1.5zm4 4h8a2.5 2.5 0 0 1 2.5 2.5V9h-2V8a.5.5 0 0 0-.5-.5H8a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h1v2H8A2.5 2.5 0 0 1 5.5 16V8A2.5 2.5 0 0 1 8 5.5zm4 4h8a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5h-8a2.5 2.5 0 0 1-2.5-2.5v-8a2.5 2.5 0 0 1 2.5-2.5zm1.5 3v7l6-3.5-6-3.5z"/>
         </svg>
-        <span class="brand-name">STACKVID</span>
-        <span class="brand-tag">FLOW</span>
+        <span class="brand-name">StackVid</span>
+        <span class="brand-tag">Máy render</span>
       </div>
       <div class="header-right">
         <span class="version-badge" data-version-prefix="v">v1.0.1</span>
-        <button id="btn-side-panel" class="btn-icon" title="Open Side Panel">⤢</button>
+        <button id="btn-side-panel" class="btn-icon" title="Mở bảng bên">⤢</button>
       </div>
     </header>
 
@@ -26,16 +33,16 @@
     <div class="status-banner">
       <div class="status-row">
         <div class="status-identity">
-          <span class="status-label">PROFILE ACCOUNT</span>
-          <span class="status-email" id="val-account-email">DISCOVERING...</span>
+          <span class="status-label">Tài khoản Google</span>
+          <span class="status-email" id="val-account-email">Đang tìm…</span>
         </div>
         <div class="status-badge" id="conn-badge">
           <span class="dot dot-waiting" id="conn-dot"></span>
-          <span class="status-text" id="conn-status">CONNECTING</span>
+          <span class="status-text" id="conn-status">Đang kết nối…</span>
         </div>
       </div>
       <div class="worker-meta">
-        <span class="meta-label">WORKER ID:</span>
+        <span class="meta-label">Mã máy:</span>
         <span class="meta-value" id="val-worker-id">—</span>
       </div>
     </div>
@@ -43,7 +50,7 @@
     <!-- Runner Configuration (System vs User) -->
     <div class="status-banner" style="padding: 8px 10px; background: rgba(255, 255, 255, 0.03);">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-        <span class="status-label" style="font-weight: 700;">CHẾ ĐỘ RUNNER</span>
+        <span class="status-label" style="font-weight: 700;">Chế độ</span>
         <select id="sel-runner-type" style="background: #18181b; color: #06b6d4; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 4px; padding: 2px 6px; font-size: 10px; font-family: inherit;">
           <option value="USER">Cá nhân (User BYO)</option>
           <option value="SYSTEM">Hệ thống (Admin Cluster)</option>
@@ -51,7 +58,7 @@
       </div>
       <div style="display: flex; gap: 6px;">
         <input type="password" id="input-runner-token" placeholder="Dán Runner Token (tk_live_...)" style="flex: 1; background: #09090b; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px; font-family: inherit;" />
-        <button id="btn-save-token" style="background: #06b6d4; color: #000; border: none; border-radius: 4px; padding: 4px 8px; font-size: 10px; font-weight: 700; cursor: pointer;">LƯU</button>
+        <button id="btn-save-token" style="background: #06b6d4; color: #000; border: none; border-radius: 4px; padding: 4px 8px; font-size: 10px; font-weight: 700; cursor: pointer;">Lưu</button>
       </div>
       <div id="token-status-msg" style="font-size: 9px; color: #71717a; margin-top: 4px;">Chế độ User: lấy token tại Dashboard /flow/fleet</div>
     </div>
@@ -59,7 +66,7 @@
     <!-- Server Endpoint Selection -->
     <div class="status-banner" style="padding: 6px 10px; background: rgba(255, 255, 255, 0.02); margin-top: 6px;">
       <div style="display: flex; justify-content: space-between; align-items: center;">
-        <span class="status-label" style="font-weight: 700;">MÁY CHỦ FLEET</span>
+        <span class="status-label" style="font-weight: 700;">Máy chủ</span>
         <select id="sel-server-env" style="background: #18181b; color: #10b981; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 4px; padding: 2px 6px; font-size: 10px; font-family: inherit;">
           <option value="wss://api.stackvid.dev/fleet-ws">Cloud Server (api.stackvid.dev) [Mặc định]</option>
           <option value="ws://127.0.0.1:9222">Local Dev (127.0.0.1:9222)</option>
@@ -70,15 +77,15 @@
     <!-- Live Telemetry Grid -->
     <div class="metrics-grid">
       <div class="metric-card">
-        <span class="metric-label">ACTIVE JOBS</span>
+        <span class="metric-label">Đang chạy</span>
         <span class="metric-num text-cyan" id="val-active-jobs">0</span>
       </div>
       <div class="metric-card">
-        <span class="metric-label">SUCCESS RPC</span>
+        <span class="metric-label">Xong hôm nay</span>
         <span class="metric-num text-emerald" id="val-success-count">0</span>
       </div>
       <div class="metric-card">
-        <span class="metric-label">FAILED RPC</span>
+        <span class="metric-label">Lỗi hôm nay</span>
         <span class="metric-num text-red" id="val-fail-count">0</span>
       </div>
     </div>
@@ -86,25 +93,26 @@
     <!-- Terminal Action Stream -->
     <div class="terminal-section">
       <div class="terminal-header">
-        <span class="terminal-title">// TERMINAL RPC STREAM</span>
-        <button class="btn-text" id="btn-clear-logs">CLEAR</button>
+        <span class="terminal-title">Việc gần đây</span>
+        <button class="btn-text" id="btn-clear-logs">Xoá</button>
       </div>
       <div class="terminal-logs" id="terminal-logs-container">
-        <div class="log-empty">No RPC events captured yet. Waiting for jobs...</div>
+        <div class="log-empty">Chưa có việc nào.</div>
       </div>
     </div>
 
     <!-- Action Footer -->
     <footer class="hud-footer">
       <button class="btn btn-secondary" id="btn-reconnect">
-        <span class="btn-label">RECONNECT SERVICE</span>
+        <span class="btn-label">Kết nối lại</span>
       </button>
       <button class="btn btn-primary" id="btn-open-flow">
-        <span class="btn-label">OPEN FLOW TAB</span>
+        <span class="btn-label">Mở tab Flow</span>
       </button>
     </footer>
   </div>
 
+  <script src="labels.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
