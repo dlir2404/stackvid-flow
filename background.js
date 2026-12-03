@@ -145,7 +145,15 @@ async function connectFlowService(force = false) {
       try {
         const msg = JSON.parse(event.data);
         if (msg.method === 'batch_rpc') {
-          executeWithGap(() => handleBatchRpc(msg));
+          // Only a generation (it carries a captchaAction) waits its turn and the 3s gap. Reads --
+          // polls, credits, re-signing a media link -- queued behind every generation and each
+          // other, 3s apiece: re-signing a project's frames took 10-24s a link and the Studio's
+          // refresh gave up. Flow's own page sends a dozen reads at once.
+          if (msg.params?.captchaAction) {
+            executeWithGap(() => handleBatchRpc(msg));
+          } else {
+            handleBatchRpc(msg);
+          }
         } else if (msg.method === 'upload_video') {
           executeWithGap(() => handleUploadVideo(msg));
         } else if (msg.type === 'ping') {
