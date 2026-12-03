@@ -52,7 +52,7 @@
       });
     }
 
-    async #mintCaptcha(action) {
+    async #mintCaptcha(action, allowFallback = false) {
       const prior = this.#mintQueue.catch(() => {});
       let releaseLock;
       this.#mintQueue = new Promise((resolve) => {
@@ -65,6 +65,12 @@
         const siteKey = this.#resolveSiteKey();
         if (!window.__stackvid_guard) {
           throw new Error('CAPTCHA_GUARD_NOT_INITIALIZED');
+        }
+        // Without the page's own execute, the guard falls back to a widget it renders itself,
+        // and on 03/12 that run ended in UNUSUAL_ACTIVITY. A reload lets the guard capture the
+        // real one at document_start, so ask for that first; the fallback is the last resort.
+        if (!window.__stackvid_guard.status?.hasPristine && !allowFallback) {
+          throw new Error('PRISTINE_NOT_CAPTURED');
         }
         return await window.__stackvid_guard.acquireToken(siteKey, action);
       } finally {
@@ -185,9 +191,9 @@
     #initListeners() {
       // 1. Listen for Captcha Mint Requests
       window.addEventListener('STACKVID_MINT_CAPTCHA', async (event) => {
-        const { requestId, action } = event.detail || {};
+        const { requestId, action, allowFallback } = event.detail || {};
         try {
-          const result = await this.#mintCaptcha(action || 'VIDEO_GENERATION');
+          const result = await this.#mintCaptcha(action || 'VIDEO_GENERATION', allowFallback);
           window.dispatchEvent(
             new CustomEvent('STACKVID_MINT_CAPTCHA_RESULT', {
               detail: {

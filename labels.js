@@ -42,7 +42,7 @@ const STACKVID_LABELS = (() => {
   /** An error code as one sentence: what happened and, where there is one, what to do. */
   function explainError(raw) {
     const m = String(raw || '');
-    if (/EXECUTE_NOT_AVAILABLE|GRECAPTCHA_NOT_AVAILABLE|CAPTCHA_GUARD_NOT_INITIALIZED|WIDGET_EXECUTE_TIMEOUT|render_threw|render_error|TOKEN_MINT|CAPTCHA_MINT_FAILED/i.test(m))
+    if (/PRISTINE_NOT_CAPTURED|EXECUTE_NOT_AVAILABLE|GRECAPTCHA_NOT_AVAILABLE|CAPTCHA_GUARD_NOT_INITIALIZED|WIDGET_EXECUTE_TIMEOUT|render_threw|render_error|TOKEN_MINT|CAPTCHA_MINT_FAILED/i.test(m))
       return 'Tab Flow chưa sẵn sàng (đã tự tải lại một lần). Mở tab Flow, tải lại trang rồi thử lại.';
     if (/Receiving end does not exist|UNABLE_TO_ACQUIRE_FLOW_TAB/i.test(m))
       return 'Không thấy tab Flow. Mở flow.google.com và đăng nhập.';

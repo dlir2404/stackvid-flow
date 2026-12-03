@@ -33,7 +33,7 @@
       window.addEventListener('STACKVID_MINT_CAPTCHA_RESULT', responseHandler);
       window.dispatchEvent(
         new CustomEvent('STACKVID_MINT_CAPTCHA', {
-          detail: { requestId, action: payload?.captchaAction },
+          detail: { requestId, action: payload?.captchaAction, allowFallback: payload?.allowFallback === true },
         })
       );
       return true; // Keep channel open for async response

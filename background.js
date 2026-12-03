@@ -84,7 +84,7 @@ function reloadAndWait(tabId, timeoutMs = 20000) {
 }
 
 /** A token request that failed because the tab has no working reCAPTCHA, as opposed to Google refusing. */
-const TAB_NOT_READY = /EXECUTE_NOT_AVAILABLE|GRECAPTCHA_NOT_AVAILABLE|CAPTCHA_GUARD_NOT_INITIALIZED|WIDGET_EXECUTE_TIMEOUT|render_threw|render_error/i;
+const TAB_NOT_READY = /PRISTINE_NOT_CAPTURED|EXECUTE_NOT_AVAILABLE|GRECAPTCHA_NOT_AVAILABLE|CAPTCHA_GUARD_NOT_INITIALIZED|WIDGET_EXECUTE_TIMEOUT|render_threw|render_error/i;
 
 // ─── Startup & Alarms ──────────────────────────────────────
 
@@ -363,11 +363,11 @@ async function handleBatchRpc(msg) {
 
     // Step 1: Mint Captcha Token if needed
     if (captchaAction) {
-      const mint = () =>
+      const mint = (allowFallback = false) =>
         sendMessageToTab(tab.id, {
           action: 'MINT_CAPTCHA',
           requestId: crypto.randomUUID(),
-          payload: { captchaAction },
+          payload: { captchaAction, allowFallback },
         });
       let mintResult = await mint();
 
@@ -376,7 +376,7 @@ async function handleBatchRpc(msg) {
       if (!mintResult?.token && TAB_NOT_READY.test(mintResult?.error || '')) {
         appendLog('TAB', 'Chưa sẵn sàng, đang tải lại để thử lần nữa…', 'INFO');
         await reloadAndWait(tab.id);
-        mintResult = await mint();
+        mintResult = await mint(true);
       }
 
       if (!mintResult?.token) {
