@@ -185,3 +185,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 });
+
+// The badge reads the installed version, not a number typed into the HTML.
+document.querySelectorAll('.version-badge').forEach((el) => {
+  el.textContent = `${el.dataset.versionPrefix || 'v'}${chrome.runtime.getManifest().version}`;
+});
