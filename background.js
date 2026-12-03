@@ -55,7 +55,9 @@ function countToday(rpcid, ok) {
   if (today.date !== date) today = { date, images: 0, videos: 0, errors: 0 };
   if (!ok) today.errors++;
   else if (IMAGE_RPCS.has(rpcid)) today.images++;
-  else if (VIDEO_RPCS.has(rpcid)) today.videos++;
+  // A video counts when its link is read (trackVideo), not when the request is accepted:
+  // an accepted request can still fail, and counting submits made 37 out of a dozen films.
+  else if (rpcid === 'VIDEO_DONE') today.videos++;
   void chrome.storage.local.set({ today });
 }
 
@@ -113,6 +115,7 @@ function trackVideo(rpcid, freq, text, logEntry) {
     updateLog(line.logId, 'RUNNING', `VIDEO_POLL ${line.polls}`);
   } else if (rpcid === 'as29s' && /flow-content\.google\/video\//.test(String(text))) {
     updateLog(line.logId, 'SUCCESS', 'VIDEO_DONE');
+    countToday('VIDEO_DONE', true);
     ids.forEach((x) => videoLines.delete(x));
   }
 }
