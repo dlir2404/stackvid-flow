@@ -398,9 +398,19 @@ async function handleBatchRpc(msg) {
       throw new Error(rpcResult.error);
     }
 
-    metrics.successCount++;
-    countToday(rpcid, true);
-    updateLog(logEntry.id, 'SUCCESS', `200 OK (${rpcResult.matched ? 'Matched' : 'Full'})`);
+    // A 200 from batchexecute can still carry Google's refusal (PUBLIC_ERROR_UNUSUAL_ACTIVITY,
+    // a safety filter...). The panel said "xong" for those, so an owner saw nine videos "done"
+    // that Google had turned down. The server still gets the response and reads it itself.
+    const refusal = String(rpcResult.text || '').match(/PUBLIC_ERROR_[A-Z_]+/);
+    if (refusal) {
+      metrics.failCount++;
+      countToday(rpcid, false);
+      updateLog(logEntry.id, 'FAILED', refusal[0]);
+    } else {
+      metrics.successCount++;
+      countToday(rpcid, true);
+      updateLog(logEntry.id, 'SUCCESS', `200 OK (${rpcResult.matched ? 'Matched' : 'Full'})`);
+    }
     sendResponse({ id, status: rpcResult.status || 200, data: rpcResult.text });
   } catch (err) {
     metrics.failCount++;

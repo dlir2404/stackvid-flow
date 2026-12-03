@@ -47,7 +47,9 @@ const STACKVID_LABELS = (() => {
     if (/Receiving end does not exist|UNABLE_TO_ACQUIRE_FLOW_TAB/i.test(m))
       return 'Không thấy tab Flow. Mở flow.google.com và đăng nhập.';
     if (/NO_AT_CSRF_TOKEN_FOUND/i.test(m)) return 'Tab Flow chưa đăng nhập Google. Đăng nhập rồi tải lại tab.';
-    if (/UNUSUAL_ACTIVITY|captcha/i.test(m)) return 'Google đang bắt xác minh. Mở tab Flow và làm theo hướng dẫn trên trang.';
+    if (/UNUSUAL_ACTIVITY|captcha/i.test(m)) return 'Google từ chối vì nghi hoạt động bất thường. Mở tab Flow, tự tạo thử một video bằng tay; nếu vẫn bị chặn thì đợi vài giờ.';
+    if (/PROMINENT_PEOPLE/i.test(m)) return 'Google từ chối vì hình giống người nổi tiếng. Đổi khung hình của cảnh.';
+    if (/UNSAFE|SAFETY|POLICY|FILTER/i.test(m)) return 'Google từ chối nội dung. Sửa mô tả của cảnh.';
     if (/RESOURCE_EXHAUSTED|quota|credit/i.test(m)) return 'Tài khoản Google hết credit hoặc chạm giới hạn.';
     if (/timeout|timed out/i.test(m)) return 'Google trả lời quá lâu. Việc này sẽ được thử lại.';
     if (/HTTP 5\d\d|502|503/i.test(m)) return 'Google đang lỗi tạm thời. Việc này sẽ được thử lại.';
@@ -63,6 +65,8 @@ const STACKVID_LABELS = (() => {
     if (log.type === 'SYS') return { action, text: 'Đã kết nối với StackVid', tone: 'ok', background: false };
     if (log.type === 'IDENT') return { action, text: log.message.replace(/^Identified profile account:\s*/, ''), tone: 'ok', background: false };
     if (log.type === 'TAB') return { action, text: log.message, tone: log.status === 'SUCCESS' ? 'ok' : 'running', background: false };
+    // A video request only starts the render; Google takes a minute or two to finish it.
+    if (log.status === 'SUCCESS' && MAKES_VIDEO.has(log.type)) return { action, text: 'đã gửi, Google đang làm video', tone: 'ok', background };
     if (log.status === 'SUCCESS') return { action, text: 'xong', tone: 'ok', background };
     return { action, text: log.message, tone: '', background };
   }
