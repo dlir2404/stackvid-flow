@@ -288,7 +288,8 @@ body {
 .log-msg.SUCCESS { color: #10b981; }
 .log-action { color: #e4e4e7; flex-shrink: 0; white-space: nowrap; }
 /* A plain-language line is meant to be read whole: wrap it rather than cut it off. */
-.log-msg[class*="tone-"] { white-space: normal; overflow: visible; }
+.log-msg[class*="tone-"] { white-space: normal; overflow: visible; overflow-wrap: anywhere; min-width: 0; }
+.terminal-logs { overflow-x: hidden; }
 .log-msg.tone-ok { color: #10b981; }
 .log-msg.tone-failed { color: #f87171; }
 .log-msg.tone-running { color: #fbbf24; }

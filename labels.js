@@ -51,8 +51,11 @@ const STACKVID_LABELS = (() => {
     if (/PROMINENT_PEOPLE/i.test(m)) return 'Google từ chối vì hình giống người nổi tiếng. Đổi khung hình của cảnh.';
     if (/UNSAFE|SAFETY|POLICY|FILTER/i.test(m)) return 'Google từ chối nội dung. Sửa mô tả của cảnh.';
     if (/RESOURCE_EXHAUSTED|quota|credit/i.test(m)) return 'Tài khoản Google hết credit hoặc chạm giới hạn.';
+    if (/VIDEO_GENERATION_TIMED_OUT/i.test(m)) return 'Google làm video quá lâu và tự huỷ. Thử lại cảnh này; nếu lỗi lặp lại thì đổi khung hình hoặc mô tả.';
     if (/timeout|timed out/i.test(m)) return 'Google trả lời quá lâu. Việc này sẽ được thử lại.';
     if (/HTTP 5\d\d|502|503/i.test(m)) return 'Google đang lỗi tạm thời. Việc này sẽ được thử lại.';
+    const code = m.match(/PUBLIC_ERROR_[A-Z_]+/);
+    if (code) return `Google từ chối (${code[0].replace('PUBLIC_ERROR_', '').toLowerCase().replace(/_/g, ' ')}).`;
     return `Lỗi: ${m.slice(0, 120)}`;
   }
 
@@ -64,7 +67,8 @@ const STACKVID_LABELS = (() => {
     if (/^VIDEO_POLL \d+$/.test(log.message || '')) return { action, text: `đang kiểm tra trạng thái video · lần ${log.message.split(' ')[1]}`, tone: 'running', background: false };
     if (log.message === 'VIDEO_DONE') return { action, text: 'xong', tone: 'ok', background: false };
     if (log.status === 'RUNNING') return { action, text: 'đang chạy…', tone: 'running', background };
-    if (log.status === 'FAILED') return { action, text: explainError(log.message), tone: 'failed', background: false };
+    // A failed poll or link read is shown on its video's own line; the poll line itself stays hidden.
+    if (log.status === 'FAILED') return { action, text: explainError(log.message), tone: 'failed', background };
     if (log.type === 'SYS') return { action, text: 'Đã kết nối với StackVid', tone: 'ok', background: false };
     if (log.type === 'IDENT') return { action, text: log.message.replace(/^Identified profile account:\s*/, ''), tone: 'ok', background: false };
     if (log.type === 'TAB') return { action, text: log.message, tone: log.status === 'SUCCESS' ? 'ok' : 'running', background: false };

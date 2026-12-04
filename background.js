@@ -95,6 +95,15 @@ const VIDEO_SUBMIT_RPCS = new Set(['eb1hJf', 'YhhmEf', 'nprQif', 'MZZa6b', 'jIps
 const videoLines = new Map(); // operation id -> { logId, polls }
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
+/** A progress poll that came back with Google's refusal ends that video's line too. */
+function failVideo(freq, code) {
+  const ids = (String(freq).match(UUID) || []).map((x) => x.toLowerCase());
+  const line = ids.map((x) => videoLines.get(x)).find(Boolean);
+  if (!line) return;
+  updateLog(line.logId, 'FAILED', code);
+  ids.forEach((x) => videoLines.delete(x));
+}
+
 function trackVideo(rpcid, freq, text, logEntry) {
   if (VIDEO_SUBMIT_RPCS.has(rpcid)) {
     // The first id in the answer that was not in the request is the new operation.
@@ -443,6 +452,7 @@ async function handleBatchRpc(msg) {
       metrics.failCount++;
       countToday(rpcid, false);
       updateLog(logEntry.id, 'FAILED', refusal[0]);
+      failVideo(freq, refusal[0]);
     } else {
       metrics.successCount++;
       countToday(rpcid, true);
