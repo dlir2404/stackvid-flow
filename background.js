@@ -7,6 +7,10 @@
  * (c) 2026 StackVid Automation. Clean-Room Implementation.
  */
 
+// GitHub Releases update check (update.js): unpacked extensions do not update themselves.
+importScripts('update.js');
+
+
 const DEFAULT_FLOW_SERVICE_WS = 'wss://api.stackvid.dev/fleet-ws';
 const FLOW_TAB_URL = 'https://flow.google.com/';
 const FLOW_URL_MATCHERS = [

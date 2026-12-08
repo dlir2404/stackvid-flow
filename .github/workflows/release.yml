@@ -1,0 +1,60 @@
+name: Release
+
+# Push a tag vX.Y.Z (matching manifest.json "version") to publish a GitHub Release with the
+# extension ZIP. The extension's update check (update.js) reads releases/latest.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check the tag matches manifest.json
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          VERSION=$(node -p "require('./manifest.json').version")
+          echo "manifest version: $VERSION"
+          if [ "$RELEASE_TAG" != "v$VERSION" ]; then
+            echo "::error::Tag $RELEASE_TAG must match manifest.json version v$VERSION"; exit 1
+          fi
+          for f in $(node -e "const m=require('./manifest.json');const s=new Set([m.background?.service_worker,m.action?.default_popup,...(m.content_scripts||[]).flatMap(c=>[...(c.js||[]),...(c.css||[])])].filter(Boolean));console.log([...s].join(' '))") update.js; do
+            test -s "$f" || { echo "::error::$f is missing or empty"; exit 1; }
+          done
+      - name: Package
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          mkdir -p release
+          zip -q -r "release/stackvid-flow-${RELEASE_TAG}.zip" . -x '.git/*' '.github/*' '_metadata/*' 'release/*' '*.DS_Store'
+          unzip -l "release/stackvid-flow-${RELEASE_TAG}.zip" | tail -1
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          cat > notes.md <<'NOTES'
+          Tải file **stackvid-flow-v*.zip** bên dưới (không phải "Source code").
+
+          **Cài lần đầu:** giải nén vào một thư mục cố định → mở `chrome://extensions` → bật **Developer mode** → **Load unpacked** → chọn thư mục có `manifest.json`.
+
+          **Cập nhật:** giải nén đè vào thư mục extension đang dùng → bấm **Reload** ở `chrome://extensions` → tải lại các tab liên quan.
+          NOTES
+          gh release create "$RELEASE_TAG" "release/stackvid-flow-${RELEASE_TAG}.zip" \
+            --verify-tag --title "stackvid-flow ${RELEASE_TAG}" \
+            --generate-notes --notes-file notes.md
